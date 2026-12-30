@@ -1,0 +1,30 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)]
+    [ValidateNotNullOrEmpty()]
+    [string]$url
+)
+
+# Wymuszenie TLS 1.2 dla starszego Windows PowerShell 5.1
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+while ($true) {
+    try {
+        # Użycie GET zamiast HEAD oraz -UseBasicParsing
+        $response = Invoke-WebRequest -Uri $url -Method Get -TimeoutSec 5 -UseBasicParsing
+        
+        if ($response.StatusCode -ge 200 -and $response.StatusCode -lt 300) {
+            Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $url - success! (Status: $($response.StatusCode))" -ForegroundColor Green
+            
+            1..3 | ForEach-Object {
+                [console]::beep(1000, 500)
+                Start-Sleep -Seconds 2
+            }
+            break
+        }
+    } catch {
+        # Wyświetlenie konkretnego powodu błędu zamiast ogólnego komunikatu
+        Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $url - fail: $($_.Exception.Message)" -ForegroundColor Red
+    }
+    Start-Sleep -Seconds 10
+}
